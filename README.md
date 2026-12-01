@@ -1,10 +1,10 @@
 # Recommend Similar Articles — OJS plugin
 
 [![OJS](https://img.shields.io/badge/OJS-3.5-brightgreen)](https://pkp.sfu.ca/ojs/)
-[![Version](https://img.shields.io/badge/version-2.0.0.5-blue)](version.xml)
+[![Version](https://img.shields.io/badge/version-2.1.0.0-blue)](version.xml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-lightgrey)](LICENSE)
 
-**⬇️ Install package:** [OJS 3.5](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.0.0.5/recommendBySimilarity-2.0.0.5.tar.gz) · [OJS 3.3](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.0.0.1-ojs3.3/recommendBySimilarity-2.0.0.1-ojs3.3.tar.gz) — or browse all [Releases](../../releases).
+**⬇️ Install package:** [OJS 3.5](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.1.0.0/recommendBySimilarity-2.1.0.0.tar.gz) · [OJS 3.3](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.0.0.1-ojs3.3/recommendBySimilarity-2.0.0.1-ojs3.3.tar.gz) — or browse all [Releases](../../releases).
 
 The **"Similar Articles"** section on the article page — the same feature journals already
 know, rebuilt so that it is **read from a cache instead of searched for while a reader waits**.
@@ -19,7 +19,7 @@ know, rebuilt so that it is **read from a cache instead of searched for while a 
 
 | OJS version | Branch | Plugin release |
 |-------------|--------|----------------|
-| OJS 3.5.x   | [`stable-3_5_0`](../../tree/stable-3_5_0) *(default)* | 2.0.0.5 |
+| OJS 3.5.x   | [`stable-3_5_0`](../../tree/stable-3_5_0) *(default)* | 2.1.0.0 |
 | OJS 3.3.x   | [`stable-3_3_0`](../../tree/stable-3_3_0) | 2.0.0.1-ojs3.3 |
 
 ## The problem
@@ -142,6 +142,14 @@ Storage is the one figure worth watching: 50 stored per article is about 39 MB o
 
 ## How it works (technical)
 
+- **Since 2.1.0.0 the pages of the list are gone through in place.** Every page of the list (up to
+  "Maximum recommendations") is in the article page, the first one shown; "Previous" and "Next" are
+  buttons that show another page (`js/recommendBySimilarity.js`), with the classes of the pagination of
+  the theme. There is no address per page of the list any more: robots walked
+  `?articlesBySimilarityPage=N` one by one, each a whole article page that no page cache kept (3 to 9% of
+  the PHP time of our servers). An old address with the parameter gets the article (the list from its
+  first page); the OJSBR page cache serves it from the copy of the article.
+
 Two layers, and no index table — **the search index OJS already maintains is exactly the right
 index for this question**; what was missing was somewhere to write the answer down.
 
@@ -227,7 +235,7 @@ espera**.
 
 | Versão do OJS | Branch | Versão do plugin |
 |---------------|--------|------------------|
-| OJS 3.5.x     | [`stable-3_5_0`](../../tree/stable-3_5_0) *(padrão)* | 2.0.0.5 |
+| OJS 3.5.x     | [`stable-3_5_0`](../../tree/stable-3_5_0) *(padrão)* | 2.1.0.0 |
 | OJS 3.3.x     | [`stable-3_3_0`](../../tree/stable-3_3_0) | 2.0.0.1-ojs3.3 |
 
 ### O que faz
@@ -320,6 +328,13 @@ armazenamento: 50 por artigo dão ~39 MB numa revista de 4.823 artigos; 20 dão 
 rendem duas páginas.
 
 ### Como funciona (técnico)
+
+- **Desde a 2.1.0.0 as páginas da lista são trocadas na própria página.** Todas as páginas da lista (até o
+  "máximo de recomendações") vêm na página do artigo, a primeira visível; "Anterior" e "Próxima" são botões
+  que mostram outra página (`js/recommendBySimilarity.js`), com as classes da paginação do tema. Não existe
+  mais um endereço por página da lista: robôs folheavam `?articlesBySimilarityPage=N`, cada um uma página
+  de artigo inteira que nenhum cache guardava (3 a 9% do PHP dos nossos servidores). Endereço antigo com o
+  parâmetro mostra o artigo (a lista na primeira página); o cache de páginas da OJSBR serve da cópia do artigo.
 
 Duas camadas e **nenhuma tabela de índice** — o índice de busca que o OJS já mantém é
 exatamente o índice certo para esta pergunta; o que faltava era onde escrever a resposta. O

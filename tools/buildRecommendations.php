@@ -30,12 +30,12 @@
 
 use APP\core\Application;
 use APP\core\PageRouter;
-use PKP\context\Context;
-use PKP\core\PKPRequest;
-use APP\plugins\generic\recommendBySimilarity\classes\SimilarityFinder;
 use APP\plugins\generic\recommendBySimilarity\classes\RecommendationStore;
+use APP\plugins\generic\recommendBySimilarity\classes\SimilarityFinder;
 use APP\plugins\generic\recommendBySimilarity\RecommendBySimilarityPlugin;
 use Illuminate\Support\Facades\DB;
+use PKP\context\Context;
+use PKP\core\PKPRequest;
 use PKP\plugins\PluginRegistry;
 
 $root = dirname(__DIR__, 4);
@@ -98,8 +98,13 @@ $finder = new SimilarityFinder();
 $status = function () use ($store) {
     $total = DB::table('recommend_similarity_state')->count();
     $pending = DB::table('recommend_similarity_state')->whereNull('computed_at')->count();
-    printf("enrolled: %d   computed: %d   queued: %d   cached rows: %d\n",
-        $total, $total - $pending, $pending, DB::table('recommend_similarity_cache')->count());
+    printf(
+        "enrolled: %d   computed: %d   queued: %d   cached rows: %d\n",
+        $total,
+        $total - $pending,
+        $pending,
+        DB::table('recommend_similarity_cache')->count()
+    );
 };
 
 if (isset($options['status'])) {

@@ -22,7 +22,6 @@ namespace APP\plugins\generic\recommendBySimilarity;
 
 use APP\core\Application;
 use APP\facades\Repo;
-use APP\handler\Handler;
 use APP\plugins\generic\recommendBySimilarity\classes\migration\install\SchemaMigration;
 use APP\plugins\generic\recommendBySimilarity\classes\RecommendationStore;
 use APP\plugins\generic\recommendBySimilarity\classes\SimilarityFinder;
@@ -32,7 +31,6 @@ use APP\template\TemplateManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use PKP\core\JSONMessage;
-use PKP\core\PKPApplication;
 use PKP\facades\Locale;
 use PKP\linkAction\LinkAction;
 use PKP\linkAction\request\AjaxModal;
@@ -68,6 +66,7 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
 
         if (!Application::isUnderMaintenance() && $this->getEnabled($mainContextId)) {
             Hook::add('Templates::Article::Footer::PageFooter', $this->callbackTemplateArticlePageFooter(...));
+            Hook::add('ArticleHandler::view', $this->addScript(...));
 
             // A published or withdrawn article changes what its own keywords
             // find. What it changes for *other* articles is picked up by the
@@ -125,7 +124,6 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
     /**
      * A setting of this plugin, or its default.
      *
-     * @return mixed
      */
     public function getPluginSetting(string $name)
     {
@@ -248,23 +246,21 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
             $state = $store->stateOf($submissionId);
         }
 
-        $request = Application::get()->getRequest();
-        $rangeInfo = Handler::getRangeInfo($request, 'articlesBySimilarity');
-        $page = $rangeInfo && $rangeInfo->isValid() ? $rangeInfo->getPage() : 1;
-
-        // The plugin version is in the key: an update that changes the section
-        // (as 2.0.0.5 did with the search link) shows at once, not when the
-        // cached copies expire.
+        // Every page of the list is in the article page and the reader goes through them in place
+        // (js/recommendBySimilarity.js): no address per page of the list, which robots walked one
+        // by one, each a whole article page. An old address with articlesBySimilarityPage gets the
+        // article. The plugin version is in the key: an update that changes the section shows at
+        // once, not when the cached copies expire.
         $version = $this->getCurrentVersion();
         $key = implode(':', [
             'recommendBySimilarity', 'html', $submissionId, $state->version,
-            $this->getPluginSetting('cacheStamp'), Locale::getLocale(), $page,
+            $this->getPluginSetting('cacheStamp'), Locale::getLocale(), 'all',
             $version ? $version->getVersionString() : '0',
         ]);
         $output .= Cache::remember(
             $key,
             now()->addHours((int) $this->getPluginSetting('htmlCacheHours')),
-            fn () => $this->render($store, $state, $submissionId, $page)
+            fn () => $this->render($store, $state, $submissionId)
         );
 
         return Hook::CONTINUE;
@@ -283,15 +279,28 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
         return Hook::CONTINUE;
     }
 
+    /** The script that goes through the pages of the list in place, on the page of an article. */
+    public function addScript(string $hookName, array $args): bool
+    {
+        $request = Application::get()->getRequest();
+        TemplateManager::getManager($request)->addJavaScript(
+            'recommendBySimilarity',
+            $request->getBaseUrl() . '/' . $this->getPluginPath() . '/js/recommendBySimilarity.js',
+            ['contexts' => 'frontend']
+        );
+        return Hook::CONTINUE;
+    }
+
     /**
-     * The section as the reader sees it, built from the stored list.
+     * The section as the reader sees it, built from the stored list: every page of the list, the
+     * first one shown.
      */
-    private function render(RecommendationStore $store, object $state, int $submissionId, int $page): string
+    private function render(RecommendationStore $store, object $state, int $submissionId): string
     {
         $perPage = max(1, (int) $this->getPluginSetting('recommendationCount'));
-        $offset = ($page - 1) * $perPage;
+        $limit = max($perPage, (int) $this->getPluginSetting('maxRecommendations'));
 
-        $recommendedIds = $store->read($submissionId, $offset, $perPage);
+        $recommendedIds = $store->read($submissionId, 0, $limit);
         if (!$recommendedIds) {
             return '';
         }
@@ -329,33 +338,24 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
             )))))
             ->getMany();
 
-        $total = $store->total($submissionId);
+        $total = count($ordered);
+        $pages = [];
+        foreach (array_chunk($ordered, $perPage) as $index => $submissions) {
+            $start = $index * $perPage + 1;
+            $pages[] = (object) [
+                'submissions' => $submissions,
+                'label' => __('common.pagination', ['start' => $start, 'end' => $start + count($submissions) - 1, 'total' => $total]),
+            ];
+        }
         $templateManager = TemplateManager::getManager($request);
         $templateManager->assign('articlesBySimilarity', (object) [
             'submissions' => $ordered,
+            'pages' => $pages,
             'issues' => $issues,
             'query' => SimilarityFinder::linkQuery((new SimilarityFinder())->terms((string) ($state->search_phrase ?? '')), __('search.operator.or')),
-            'start' => $offset + 1,
-            'end' => $offset + count($ordered),
             'total' => $total,
-            'previousUrl' => $page > 1 ? $this->pageUrl($request, $submissionId, $page - 1) : null,
-            'nextUrl' => $offset + $perPage < $total ? $this->pageUrl($request, $submissionId, $page + 1) : null,
         ]);
 
         return $templateManager->fetch($this->getTemplateResource('articleFooter.tpl'));
-    }
-
-    private function pageUrl($request, int $submissionId, int $page): string
-    {
-        return $request->getDispatcher()->url(
-            $request,
-            PKPApplication::ROUTE_PAGE,
-            newContext: $request->getContext()?->getPath(),
-            handler: 'article',
-            op: 'view',
-            path: [$submissionId],
-            params: ['articlesBySimilarityPage' => $page],
-            urlLocaleForPage: ''
-        );
     }
 }
