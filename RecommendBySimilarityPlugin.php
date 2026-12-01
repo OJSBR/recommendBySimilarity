@@ -309,7 +309,8 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
         );
         $templateManager->addJavaScript(
             'recommendBySimilarity',
-            $request->getBaseUrl() . '/' . $this->getPluginPath() . '/js/recommendBySimilarity.js',
+            // The version of the plugin in the address: a browser does not keep the script of an older one.
+            $request->getBaseUrl() . '/' . $this->getPluginPath() . '/js/recommendBySimilarity.js?rbs=' . rawurlencode((string) $this->getCurrentVersion()?->getVersionString()),
             ['contexts' => 'frontend']
         );
         return Hook::CONTINUE;

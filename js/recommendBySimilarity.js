@@ -12,7 +12,9 @@
 (function () {
 	'use strict';
 
-	var SELECTOR = '#articlesBySimilarityPages [data-rbs-page], #articlesBySimilarityPages a[href*="articlesBySimilarityPage="]';
+	// The whole section, not only #articlesBySimilarityPages: the pagination of some themes is a <nav>,
+	// which the browser moves out of that <p>.
+	var SELECTOR = '#articlesBySimilarityList [data-rbs-page], #articlesBySimilarityList a[href*="articlesBySimilarityPage="]';
 	var busy = false;
 
 	function pageOf(element) {

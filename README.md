@@ -1,10 +1,10 @@
 # Recommend Similar Articles — OJS plugin
 
 [![OJS](https://img.shields.io/badge/OJS-3.5-brightgreen)](https://pkp.sfu.ca/ojs/)
-[![Version](https://img.shields.io/badge/version-2.1.0.1-blue)](version.xml)
+[![Version](https://img.shields.io/badge/version-2.1.0.2-blue)](version.xml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-lightgrey)](LICENSE)
 
-**⬇️ Install package:** [OJS 3.5](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.1.0.1/recommendBySimilarity-2.1.0.1.tar.gz) · [OJS 3.3](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.0.0.1-ojs3.3/recommendBySimilarity-2.0.0.1-ojs3.3.tar.gz) — or browse all [Releases](../../releases).
+**⬇️ Install package:** [OJS 3.5](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.1.0.2/recommendBySimilarity-2.1.0.2.tar.gz) · [OJS 3.3](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.0.0.1-ojs3.3/recommendBySimilarity-2.0.0.1-ojs3.3.tar.gz) — or browse all [Releases](../../releases).
 
 The **"Similar Articles"** section on the article page — the same feature journals already
 know, rebuilt so that it is **read from a cache instead of searched for while a reader waits**.
@@ -19,7 +19,7 @@ know, rebuilt so that it is **read from a cache instead of searched for while a 
 
 | OJS version | Branch | Plugin release |
 |-------------|--------|----------------|
-| OJS 3.5.x   | [`stable-3_5_0`](../../tree/stable-3_5_0) *(default)* | 2.1.0.1 |
+| OJS 3.5.x   | [`stable-3_5_0`](../../tree/stable-3_5_0) *(default)* | 2.1.0.2 |
 | OJS 3.3.x   | [`stable-3_3_0`](../../tree/stable-3_3_0) | 2.0.0.1-ojs3.3 |
 
 ## The problem
@@ -142,7 +142,7 @@ Storage is the one figure worth watching: 50 stored per article is about 39 MB o
 
 ## How it works (technical)
 
-- **Since 2.1.0.1 the pages of the list are gone through in place.** The article page has the first page
+- **Since 2.1.0.2 the pages of the list are gone through in place.** The article page has the first page
   of the list; "Previous" and "Next" are buttons (no address) that ask the plugin for that page
   (`{journal}/recommendbysimilarity/page?submissionId=&page=`, only for a published article of the
   journal) and put it in the place of the section (`js/recommendBySimilarity.js`), with the classes of the
@@ -239,7 +239,7 @@ espera**.
 
 | Versão do OJS | Branch | Versão do plugin |
 |---------------|--------|------------------|
-| OJS 3.5.x     | [`stable-3_5_0`](../../tree/stable-3_5_0) *(padrão)* | 2.1.0.1 |
+| OJS 3.5.x     | [`stable-3_5_0`](../../tree/stable-3_5_0) *(padrão)* | 2.1.0.2 |
 | OJS 3.3.x     | [`stable-3_3_0`](../../tree/stable-3_3_0) | 2.0.0.1-ojs3.3 |
 
 ### O que faz
@@ -333,7 +333,7 @@ rendem duas páginas.
 
 ### Como funciona (técnico)
 
-- **Desde a 2.1.0.1 as páginas da lista são trocadas na própria página.** A página do artigo traz a
+- **Desde a 2.1.0.2 as páginas da lista são trocadas na própria página.** A página do artigo traz a
   primeira página da lista; "Anterior" e "Próxima" são botões (sem endereço) que pedem essa página ao
   plugin (`{revista}/recommendbysimilarity/page?submissionId=&page=`, só para artigo publicado da revista) e
   a põem no lugar da seção (`js/recommendBySimilarity.js`), com as classes da paginação do tema. Robôs
