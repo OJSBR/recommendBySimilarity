@@ -21,6 +21,10 @@ jobs:
             database: pgsql
     name: recommendBySimilarity
     steps:
+      # Ubuntu 24.04 images from 2026-11-22 block the user namespaces the Chromium of the PKP action
+      # needs for its sandbox: the browser never connects to Cypress. Allow them on this throwaway VM.
+      - name: Allow the browser sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - uses: pkp/pkp-github-actions@v1
         with:
          node_version: 20
