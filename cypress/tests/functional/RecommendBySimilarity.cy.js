@@ -266,6 +266,36 @@ describe('Recommend Similar Articles plugin', function() {
 		});
 	});
 
+	it('Goes to the next page of the list in place, without an address per page', function() {
+		visitArticle();
+		cy.get('body').then($body => {
+			if (!$body.find(section + ' [data-rbs-page]').length) {
+				return;
+			}
+			cy.get(section + ' a[href*="articlesBySimilarityPage="]').should('not.exist');
+			cy.location('href').then(before => {
+				cy.get(section + ' li a').first().invoke('attr', 'href').then(firstBefore => {
+					cy.get(section + ' .next[data-rbs-page]').click();
+					cy.get(section + ' .prev[data-rbs-page]').should('exist');
+					cy.get(section + ' li a').first().invoke('attr', 'href').should('not.equal', firstBefore);
+					cy.location('href').should('equal', before);
+				});
+			});
+		});
+	});
+
+	it('Gives a page of the list only for a published article of the journal', function() {
+		visitArticle();
+		cy.window().then(win => {
+			if (!win.recommendBySimilarityUrl) {
+				return;
+			}
+			const url = win.recommendBySimilarityUrl.replace(/submissionId=\d+/, 'submissionId=999999999');
+			cy.request({url: url + '&page=1', failOnStatusCode: false}).its('status').should('equal', 404);
+			cy.request({url: win.recommendBySimilarityUrl + '&page=0', failOnStatusCode: false}).its('status').should('equal', 404);
+		});
+	});
+
 	it('Disables cleanly, leaving the article page untouched', function() {
 		login(adminUser, adminPassword);
 		goToPlugins();

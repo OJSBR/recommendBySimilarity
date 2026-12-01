@@ -53,6 +53,18 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
         'cacheStamp' => 1,
     ];
 
+    /** The page that gives the script one page of the list: {journal}/recommendbysimilarity/page?submissionId=&page= */
+    public const PAGE_HANDLER = 'recommendbysimilarity';
+
+    /**
+     * The last part of the key of a cached section. It changes only when a copy kept by an older
+     * version would be wrong: the copies of 2.0.0.5 are still good (the script turns their links to
+     * ?articlesBySimilarityPage=N into the page in place). An update that throws every copy of every
+     * article away at once makes each article opened by a robot build its list again, in every
+     * journal at the same hour.
+     */
+    public const HTML_KEY = '2.0.0.5';
+
     /**
      * @copydoc Plugin::register()
      *
@@ -67,6 +79,7 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
         if (!Application::isUnderMaintenance() && $this->getEnabled($mainContextId)) {
             Hook::add('Templates::Article::Footer::PageFooter', $this->callbackTemplateArticlePageFooter(...));
             Hook::add('ArticleHandler::view', $this->addScript(...));
+            Hook::add('LoadHandler', $this->pageOfList(...));
 
             // A published or withdrawn article changes what its own keywords
             // find. What it changes for *other* articles is picked up by the
@@ -246,22 +259,10 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
             $state = $store->stateOf($submissionId);
         }
 
-        // Every page of the list is in the article page and the reader goes through them in place
-        // (js/recommendBySimilarity.js): no address per page of the list, which robots walked one
-        // by one, each a whole article page. An old address with articlesBySimilarityPage gets the
-        // article. The plugin version is in the key: an update that changes the section shows at
-        // once, not when the cached copies expire.
-        $version = $this->getCurrentVersion();
-        $key = implode(':', [
-            'recommendBySimilarity', 'html', $submissionId, $state->version,
-            $this->getPluginSetting('cacheStamp'), Locale::getLocale(), 'all',
-            $version ? $version->getVersionString() : '0',
-        ]);
-        $output .= Cache::remember(
-            $key,
-            now()->addHours((int) $this->getPluginSetting('htmlCacheHours')),
-            fn () => $this->render($store, $state, $submissionId)
-        );
+        // The article page has the first page of the list; the script asks for the others
+        // (pageOfList). An old address with articlesBySimilarityPage gets the article: robots
+        // walked those one by one, each a whole article page.
+        $output .= $this->section($store, $state, $submissionId, 1);
 
         return Hook::CONTINUE;
     }
@@ -279,11 +280,34 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
         return Hook::CONTINUE;
     }
 
-    /** The script that goes through the pages of the list in place, on the page of an article. */
+    /**
+     * The script that goes through the pages of the list in place, on the page of an article, and the
+     * address it asks them from: [&$request, &$issue, &$article, $publication].
+     */
     public function addScript(string $hookName, array $args): bool
     {
         $request = Application::get()->getRequest();
-        TemplateManager::getManager($request)->addJavaScript(
+        $article = $args[2] ?? null;
+        $context = $request->getContext();
+        if (!$article instanceof Submission || !$context) {
+            return Hook::CONTINUE;
+        }
+        $templateManager = TemplateManager::getManager($request);
+        $url = $request->getDispatcher()->url(
+            $request,
+            Application::ROUTE_PAGE,
+            newContext: $context->getPath(),
+            handler: self::PAGE_HANDLER,
+            op: 'page',
+            params: ['submissionId' => $article->getId()],
+            urlLocaleForPage: Locale::getLocale()
+        );
+        $templateManager->addJavaScript(
+            'recommendBySimilarityUrl',
+            'window.recommendBySimilarityUrl = ' . json_encode($url, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . ';',
+            ['inline' => true, 'contexts' => 'frontend']
+        );
+        $templateManager->addJavaScript(
             'recommendBySimilarity',
             $request->getBaseUrl() . '/' . $this->getPluginPath() . '/js/recommendBySimilarity.js',
             ['contexts' => 'frontend']
@@ -292,15 +316,65 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
     }
 
     /**
-     * The section as the reader sees it, built from the stored list: every page of the list, the
-     * first one shown.
+     * One page of the list, for the script: the section as on the article page, nothing else.
+     * Only a published article of this journal, only a page the list has.
      */
-    private function render(RecommendationStore $store, object $state, int $submissionId): string
+    public function pageOfList(string $hookName, array $args): bool
+    {
+        if (($args[0] ?? '') !== self::PAGE_HANDLER) {
+            return Hook::CONTINUE;
+        }
+        $request = Application::get()->getRequest();
+        $context = $request->getContext();
+        $submissionId = (int) $request->getUserVar('submissionId');
+        $page = (int) $request->getUserVar('page');
+        $submission = $context && $submissionId > 0 ? Repo::submission()->get($submissionId, $context->getId()) : null;
+        $store = new RecommendationStore();
+        $state = $submission ? $store->stateOf($submissionId) : null;
+        $perPage = max(1, (int) $this->getPluginSetting('recommendationCount'));
+        $html = '';
+        if (
+            $submission && $submission->getData('status') === Submission::STATUS_PUBLISHED
+            && $state && $state->computed_at !== null
+            && $page >= 1 && ($page - 1) * $perPage < $store->total($submissionId)
+        ) {
+            $html = $this->section($store, $state, $submissionId, $page);
+        }
+        if ($html === '') {
+            http_response_code(404);
+            header('Cache-Control: no-store');
+            exit;
+        }
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: public, max-age=3600');
+        echo $html;
+        exit;
+    }
+
+    /** The section of one page of the list, kept in the cache (the key of 2.0.0.5, see HTML_KEY). */
+    private function section(RecommendationStore $store, object $state, int $submissionId, int $page): string
+    {
+        $key = implode(':', [
+            'recommendBySimilarity', 'html', $submissionId, $state->version,
+            $this->getPluginSetting('cacheStamp'), Locale::getLocale(), $page, self::HTML_KEY,
+        ]);
+        return Cache::remember(
+            $key,
+            now()->addHours((int) $this->getPluginSetting('htmlCacheHours')),
+            fn () => $this->render($store, $state, $submissionId, $page)
+        );
+    }
+
+    /**
+     * The section as the reader sees it, built from the stored list: one page of it, with buttons
+     * (no addresses) to the previous and the next one.
+     */
+    private function render(RecommendationStore $store, object $state, int $submissionId, int $page): string
     {
         $perPage = max(1, (int) $this->getPluginSetting('recommendationCount'));
-        $limit = max($perPage, (int) $this->getPluginSetting('maxRecommendations'));
+        $offset = ($page - 1) * $perPage;
 
-        $recommendedIds = $store->read($submissionId, 0, $limit);
+        $recommendedIds = $store->read($submissionId, $offset, $perPage);
         if (!$recommendedIds) {
             return '';
         }
@@ -338,22 +412,17 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
             )))))
             ->getMany();
 
-        $total = count($ordered);
-        $pages = [];
-        foreach (array_chunk($ordered, $perPage) as $index => $submissions) {
-            $start = $index * $perPage + 1;
-            $pages[] = (object) [
-                'submissions' => $submissions,
-                'label' => __('common.pagination', ['start' => $start, 'end' => $start + count($submissions) - 1, 'total' => $total]),
-            ];
-        }
+        $total = $store->total($submissionId);
         $templateManager = TemplateManager::getManager($request);
         $templateManager->assign('articlesBySimilarity', (object) [
             'submissions' => $ordered,
-            'pages' => $pages,
             'issues' => $issues,
             'query' => SimilarityFinder::linkQuery((new SimilarityFinder())->terms((string) ($state->search_phrase ?? '')), __('search.operator.or')),
+            'start' => $offset + 1,
+            'end' => $offset + count($ordered),
             'total' => $total,
+            'previousPage' => $page > 1 ? $page - 1 : null,
+            'nextPage' => $offset + $perPage < $total ? $page + 1 : null,
         ]);
 
         return $templateManager->fetch($this->getTemplateResource('articleFooter.tpl'));
