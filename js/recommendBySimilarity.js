@@ -5,25 +5,21 @@
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @brief Goes through the pages of the list of similar articles in place: the article page has the
- *  first page; a button asks the plugin for another one (window.recommendBySimilarityUrl, set on the
- *  article page) and puts it in the place of the section. Copies of the section kept by 2.0.0.5 have
- *  links to ?articlesBySimilarityPage=N instead of buttons: they are taken the same way.
+ *  first page, with the pagination of the theme; its links (#articlesBySimilarityPage=N) ask the plugin
+ *  for that page (window.recommendBySimilarityUrl, set on the article page) and put it in the place of
+ *  the section. Copies of the section kept by 2.0.0.5 have ?articlesBySimilarityPage=N: the same.
  */
 (function () {
 	'use strict';
 
 	// The whole section, not only #articlesBySimilarityPages: the pagination of some themes is a <nav>,
 	// which the browser moves out of that <p>.
-	var SELECTOR = '#articlesBySimilarityList [data-rbs-page], #articlesBySimilarityList a[href*="articlesBySimilarityPage="]';
+	var SELECTOR = '#articlesBySimilarityList a[href*="articlesBySimilarityPage="]';
 	var busy = false;
 
 	function pageOf(element) {
-		var page = element.getAttribute('data-rbs-page');
-		if (!page) {
-			var match = (element.getAttribute('href') || '').match(/[?&]articlesBySimilarityPage=(\d+)/);
-			page = match ? match[1] : '';
-		}
-		return parseInt(page, 10) || 0;
+		var match = (element.getAttribute('href') || '').match(/[?&#]articlesBySimilarityPage=(\d+)/);
+		return match ? parseInt(match[1], 10) : 0;
 	}
 
 	function target(event) {
@@ -77,14 +73,6 @@
 		var element = target(event);
 		if (element && go(element)) {
 			event.preventDefault();
-		}
-	});
-
-	document.addEventListener('keydown', function (event) {
-		var element = target(event);
-		if (element && element.getAttribute('role') === 'button' && (event.key === 'Enter' || event.key === ' ')) {
-			event.preventDefault();
-			go(element);
 		}
 	});
 })();

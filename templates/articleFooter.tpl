@@ -37,17 +37,18 @@
 				</li>
 			{/foreach}
 		</ul>
-		{* The other pages of the list come in place (js/recommendBySimilarity.js): buttons, no addresses. *}
+		{* The pagination of the theme. Its links stay on the article (#articlesBySimilarityPage=N): the
+		   script brings that page of the list in place (js/recommendBySimilarity.js), robots get no
+		   address per page. *}
 		<p id="articlesBySimilarityPages">
-			<span class="cmp_pagination" aria-label="{translate|escape key="common.pagination.label"}">
-				{if $articlesBySimilarity->previousPage}
-					<a class="prev" role="button" tabindex="0" data-rbs-page="{$articlesBySimilarity->previousPage|escape}">{translate key="help.previous"}</a>
-				{/if}
-				<span class="current">{translate key="common.pagination" start=$articlesBySimilarity->start end=$articlesBySimilarity->end total=$articlesBySimilarity->total}</span>
-				{if $articlesBySimilarity->nextPage}
-					<a class="next" role="button" tabindex="0" data-rbs-page="{$articlesBySimilarity->nextPage|escape}">{translate key="help.next"}</a>
-				{/if}
-			</span>
+			{include
+				file="frontend/components/pagination.tpl"
+				prevUrl=$articlesBySimilarity->previousUrl
+				nextUrl=$articlesBySimilarity->nextUrl
+				showingStart=$articlesBySimilarity->start
+				showingEnd=$articlesBySimilarity->end
+				total=$articlesBySimilarity->total
+			}
 		</p>
 		<p id="articlesBySimilaritySearch">
 			{capture assign="articlesBySimilaritySearchLink"}{strip}

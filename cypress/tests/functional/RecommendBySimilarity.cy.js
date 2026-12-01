@@ -269,16 +269,16 @@ describe('Recommend Similar Articles plugin', function() {
 	it('Goes to the next page of the list in place, without an address per page', function() {
 		visitArticle();
 		cy.get('body').then($body => {
-			if (!$body.find(section + ' [data-rbs-page]').length) {
+			if (!$body.find(section + ' a[href*="#articlesBySimilarityPage=2"]').length) {
 				return;
 			}
-			cy.get(section + ' a[href*="articlesBySimilarityPage="]').should('not.exist');
-			cy.location('href').then(before => {
+			cy.get(section + ' a[href*="?articlesBySimilarityPage="]').should('not.exist');
+			cy.location('pathname').then(before => {
 				cy.get(section + ' li a').first().invoke('attr', 'href').then(firstBefore => {
-					cy.get(section + ' .next[data-rbs-page]').click();
-					cy.get(section + ' .prev[data-rbs-page]').should('exist');
+					cy.get(section + ' a[href*="#articlesBySimilarityPage=2"]').first().click();
+					cy.get(section + ' a[href*="#articlesBySimilarityPage=1"]').should('exist');
 					cy.get(section + ' li a').first().invoke('attr', 'href').should('not.equal', firstBefore);
-					cy.location('href').should('equal', before);
+					cy.location('pathname').should('equal', before);
 				});
 			});
 		});

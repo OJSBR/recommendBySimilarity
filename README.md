@@ -1,10 +1,10 @@
 # Recommend Similar Articles — OJS plugin
 
 [![OJS](https://img.shields.io/badge/OJS-3.5-brightgreen)](https://pkp.sfu.ca/ojs/)
-[![Version](https://img.shields.io/badge/version-2.1.0.2-blue)](version.xml)
+[![Version](https://img.shields.io/badge/version-2.1.0.3-blue)](version.xml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-lightgrey)](LICENSE)
 
-**⬇️ Install package:** [OJS 3.5](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.1.0.2/recommendBySimilarity-2.1.0.2.tar.gz) · [OJS 3.3](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.0.0.1-ojs3.3/recommendBySimilarity-2.0.0.1-ojs3.3.tar.gz) — or browse all [Releases](../../releases).
+**⬇️ Install package:** [OJS 3.5](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.1.0.3/recommendBySimilarity-2.1.0.3.tar.gz) · [OJS 3.3](https://github.com/OJSBR/recommendBySimilarity/releases/download/2.0.0.1-ojs3.3/recommendBySimilarity-2.0.0.1-ojs3.3.tar.gz) — or browse all [Releases](../../releases).
 
 The **"Similar Articles"** section on the article page — the same feature journals already
 know, rebuilt so that it is **read from a cache instead of searched for while a reader waits**.
@@ -19,7 +19,7 @@ know, rebuilt so that it is **read from a cache instead of searched for while a 
 
 | OJS version | Branch | Plugin release |
 |-------------|--------|----------------|
-| OJS 3.5.x   | [`stable-3_5_0`](../../tree/stable-3_5_0) *(default)* | 2.1.0.2 |
+| OJS 3.5.x   | [`stable-3_5_0`](../../tree/stable-3_5_0) *(default)* | 2.1.0.3 |
 | OJS 3.3.x   | [`stable-3_3_0`](../../tree/stable-3_3_0) | 2.0.0.1-ojs3.3 |
 
 ## The problem
@@ -142,16 +142,16 @@ Storage is the one figure worth watching: 50 stored per article is about 39 MB o
 
 ## How it works (technical)
 
-- **Since 2.1.0.2 the pages of the list are gone through in place.** The article page has the first page
-  of the list; "Previous" and "Next" are buttons (no address) that ask the plugin for that page
+- **Since 2.1.0.3 the pages of the list are gone through in place.** The article page has the first page
+  of the list, with the pagination of the theme; its links stay on the article
+  (`#articlesBySimilarityPage=N`, no new address) and the script asks the plugin for that page
   (`{journal}/recommendbysimilarity/page?submissionId=&page=`, only for a published article of the
-  journal) and put it in the place of the section (`js/recommendBySimilarity.js`), with the classes of the
-  pagination of the theme. Robots walked `?articlesBySimilarityPage=N` one by one, each a whole article
+  journal) and puts it in the place of the section (`js/recommendBySimilarity.js`). Robots walked `?articlesBySimilarityPage=N` one by one, each a whole article
   page that no page cache kept (3 to 9% of the PHP time of our servers); an old address with the
   parameter gets the article, and the OJSBR page cache serves it from the copy of the article.
   Each page of the list costs what one page cost before, and the copies of the section kept by 2.0.0.5
   stay good (the key of the cache did not change; the script takes their old links in place).
-  **2.1.0.0 was never released:** it built every page of the list (up to 50 articles) in each article
+  **2.1.0.0 to 2.1.0.2 were never released:** it built every page of the list (up to 50 articles) in each article
   page and changed the key of the cache, and an update throws every kept copy away at once.
 
 Two layers, and no index table — **the search index OJS already maintains is exactly the right
@@ -239,7 +239,7 @@ espera**.
 
 | Versão do OJS | Branch | Versão do plugin |
 |---------------|--------|------------------|
-| OJS 3.5.x     | [`stable-3_5_0`](../../tree/stable-3_5_0) *(padrão)* | 2.1.0.2 |
+| OJS 3.5.x     | [`stable-3_5_0`](../../tree/stable-3_5_0) *(padrão)* | 2.1.0.3 |
 | OJS 3.3.x     | [`stable-3_3_0`](../../tree/stable-3_3_0) | 2.0.0.1-ojs3.3 |
 
 ### O que faz
@@ -333,15 +333,16 @@ rendem duas páginas.
 
 ### Como funciona (técnico)
 
-- **Desde a 2.1.0.2 as páginas da lista são trocadas na própria página.** A página do artigo traz a
-  primeira página da lista; "Anterior" e "Próxima" são botões (sem endereço) que pedem essa página ao
-  plugin (`{revista}/recommendbysimilarity/page?submissionId=&page=`, só para artigo publicado da revista) e
-  a põem no lugar da seção (`js/recommendBySimilarity.js`), com as classes da paginação do tema. Robôs
+- **Desde a 2.1.0.3 as páginas da lista são trocadas na própria página.** A página do artigo traz a
+  primeira página da lista, com a paginação do tema; os links dela ficam no artigo
+  (`#articlesBySimilarityPage=N`, nenhum endereço novo) e o script pede essa página ao plugin
+  (`{revista}/recommendbysimilarity/page?submissionId=&page=`, só para artigo publicado da revista) e a põe
+  no lugar da seção (`js/recommendBySimilarity.js`). Robôs
   folheavam `?articlesBySimilarityPage=N`, cada um uma página de artigo inteira que nenhum cache guardava
   (3 a 9% do PHP dos nossos servidores); endereço antigo com o parâmetro mostra o artigo, e o cache de
   páginas da OJSBR serve da cópia do artigo. Cada página da lista custa o mesmo que antes, e as cópias da
   seção guardadas pela 2.0.0.5 continuam valendo (a chave do cache não mudou; o script trata os links
-  antigos delas no lugar). **A 2.1.0.0 nunca foi publicada:** montava todas as páginas da lista (até 50
+  antigos delas no lugar). **As 2.1.0.0 a 2.1.0.2 nunca foram publicadas:** montava todas as páginas da lista (até 50
   artigos) em cada página de artigo e mudava a chave do cache, e a atualização jogava fora todas as cópias
   guardadas de uma vez.
 

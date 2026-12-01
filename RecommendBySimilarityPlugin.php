@@ -347,7 +347,7 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
             exit;
         }
         header('Content-Type: text/html; charset=utf-8');
-        header('Cache-Control: public, max-age=3600');
+        header('Cache-Control: public, max-age=600');
         echo $html;
         exit;
     }
@@ -367,8 +367,8 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
     }
 
     /**
-     * The section as the reader sees it, built from the stored list: one page of it, with buttons
-     * (no addresses) to the previous and the next one.
+     * The section as the reader sees it, built from the stored list: one page of it, with the
+     * pagination of the theme, whose links stay on the article (#articlesBySimilarityPage=N).
      */
     private function render(RecommendationStore $store, object $state, int $submissionId, int $page): string
     {
@@ -422,8 +422,8 @@ class RecommendBySimilarityPlugin extends GenericPlugin implements HasTaskSchedu
             'start' => $offset + 1,
             'end' => $offset + count($ordered),
             'total' => $total,
-            'previousPage' => $page > 1 ? $page - 1 : null,
-            'nextPage' => $offset + $perPage < $total ? $page + 1 : null,
+            'previousUrl' => $page > 1 ? '#articlesBySimilarityPage=' . ($page - 1) : null,
+            'nextUrl' => $offset + $perPage < $total ? '#articlesBySimilarityPage=' . ($page + 1) : null,
         ]);
 
         return $templateManager->fetch($this->getTemplateResource('articleFooter.tpl'));
